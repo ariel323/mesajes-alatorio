@@ -17,6 +17,8 @@ import {
   renderMessage,
   renderFallbackMessage,
   applyTheme,
+  toggleSettingsModal,
+  updateSettingsUI,
 } from './ui.js';
 
 // ---------------------------------------------------------------------------
@@ -53,18 +55,18 @@ async function init() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// API Key
-// ---------------------------------------------------------------------------
 function checkApiKey() {
-  const key = import.meta.env.VITE_DEEPSEEK_API_KEY;
-  const isSuspended = sessionStorage.getItem('deepseek_api_suspended') === 'true';
+  const localKey = localStorage.getItem('gemini_api_key');
+  const envKey = import.meta.env.VITE_GEMINI_API_KEY;
+  const key = localKey !== null ? localKey : envKey;
+  const isSuspended = sessionStorage.getItem('gemini_api_suspended') === 'true';
   
   if (key && !isSuspended) {
     setState('hasApiKey', true);
     state.apiKey = key;
   } else {
     setState('hasApiKey', false);
+    state.apiKey = '';
   }
 }
 
@@ -139,11 +141,10 @@ async function generateMessage() {
     renderMessage(parsed, state.weather);
   } catch (error) {
     console.error('Error generando mensaje:', error);
-    if (error.message.includes('401') || error.message.includes('Unauthorized') || error.message.includes('402') || error.message.includes('Insufficient Balance')) {
+    if (error.message.includes('400') || error.message.includes('401') || error.message.includes('Unauthorized') || error.message.includes('403') || error.message.includes('API_KEY_INVALID')) {
       setState('hasApiKey', false);
-      sessionStorage.setItem('deepseek_api_suspended', 'true');
-      localStorage.removeItem('deepseek_api_key');
-      console.warn('API key deshabilitada: saldo insuficiente (402) o clave inválida. Usando mensajes locales en esta sesión.');
+      sessionStorage.setItem('gemini_api_suspended', 'true');
+      console.warn('API key suspendida temporalmente por error en la petición a Gemini. Usando mensajes locales.');
     }
     const msg = renderFallbackMessage(buildContext());
     setState('currentMessage', msg);
@@ -244,12 +245,50 @@ function toggleTheme() {
 }
 
 // ---------------------------------------------------------------------------
+// Settings Modal
+// ---------------------------------------------------------------------------
+let isSettingsOpen = false;
+
+function toggleSettings() {
+  isSettingsOpen = !isSettingsOpen;
+  toggleSettingsModal(isSettingsOpen);
+  if (isSettingsOpen) {
+    const localKey = localStorage.getItem('gemini_api_key');
+    const isSuspended = sessionStorage.getItem('gemini_api_suspended') === 'true';
+    const hasEnvKey = !!import.meta.env.VITE_GEMINI_API_KEY;
+    updateSettingsUI(localKey, isSuspended, hasEnvKey);
+  }
+}
+
+async function saveSettings() {
+  const input = document.getElementById('apiKeyInput');
+  if (!input) return;
+  
+  const key = input.value.trim();
+  if (key) {
+    localStorage.setItem('gemini_api_key', key);
+  } else {
+    localStorage.removeItem('gemini_api_key');
+  }
+  
+  sessionStorage.removeItem('gemini_api_suspended');
+  
+  checkApiKey();
+  toggleSettings();
+  
+  // Generar nuevo mensaje con la clave actualizada
+  await generateNewMessage();
+}
+
+// ---------------------------------------------------------------------------
 // Exponer al HTML (onclick handlers)
 // ---------------------------------------------------------------------------
 window.App = {
   generateNewMessage,
   shareMessage,
   toggleTheme,
+  toggleSettings,
+  saveSettings,
 };
 
 // ---------------------------------------------------------------------------

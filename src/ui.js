@@ -250,3 +250,47 @@ export function applyTheme(theme) {
   const btn = document.getElementById('themeToggle');
   if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
 }
+
+// ---------------------------------------------------------------------------
+// Settings Modal
+// ---------------------------------------------------------------------------
+export function toggleSettingsModal(show) {
+  const modal = document.getElementById('settingsModal');
+  if (!modal) return;
+  
+  if (show) {
+    modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden', 'false');
+    document.getElementById('apiKeyInput')?.focus();
+  } else {
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden', 'true');
+  }
+}
+
+export function updateSettingsUI(currentKey, isSuspended, hasEnvKey) {
+  const input = document.getElementById('apiKeyInput');
+  const statusDiv = document.getElementById('apiKeyStatus');
+  
+  if (input) {
+    input.value = currentKey || '';
+  }
+  
+  if (!statusDiv) return;
+  
+  if (isSuspended) {
+    statusDiv.className = 'api-key-status error';
+    statusDiv.textContent = '⚠️ API Key deshabilitada por clave inválida o error en la petición a Gemini.';
+    statusDiv.style.display = 'block';
+  } else if (currentKey) {
+    statusDiv.className = 'api-key-status success';
+    statusDiv.textContent = '✅ API Key activa (guardada localmente).';
+    statusDiv.style.display = 'block';
+  } else if (hasEnvKey) {
+    statusDiv.className = 'api-key-status success';
+    statusDiv.textContent = 'ℹ️ Usando API Key por defecto (.env).';
+    statusDiv.style.display = 'block';
+  } else {
+    statusDiv.style.display = 'none';
+  }
+}

@@ -1,12 +1,11 @@
 /**
- * api.js - Llamadas a APIs externas (Open-Meteo y DeepSeek)
+ * api.js - Llamadas a APIs externas (Open-Meteo y Gemini)
  */
 
 import { mapWeatherCode, getWeatherDescription } from './utils.js';
 import { state } from './state.js';
 
-const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
-const DEEPSEEK_MODEL = 'deepseek-chat';
+const GEMINI_MODEL = 'gemini-2.5-flash';
 const WEATHER_CACHE_TTL = 10 * 60 * 1000; // 10 minutos
 
 /**
@@ -100,7 +99,7 @@ export async function fetchWeather() {
 }
 
 /**
- * Genera mensaje via DeepSeek API
+ * Genera mensaje via Gemini API
  */
 export async function generateAIMessage(context, apiKey) {
   const { buildSystemPrompt, buildUserPrompt, generateSeed, parseResponse } = await import('./prompt-engine.js');
@@ -109,24 +108,30 @@ export async function generateAIMessage(context, apiKey) {
   const seed = generateSeed();
   const userPrompt = buildUserPrompt(seed);
 
-  const response = await fetch(`${DEEPSEEK_BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      model: DEEPSEEK_MODEL,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      max_tokens: 500,
-      temperature: 1.3,
-      stream: false,
-    }),
-  });
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: userPrompt }],
+          },
+        ],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }],
+        },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 1.0,
+        },
+      }),
+    }
+  );
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -141,7 +146,8 @@ export async function generateAIMessage(context, apiKey) {
   }
 
   const data = await response.json();
-  if (!data.choices?.[0]?.message) throw new Error('Respuesta inválida de la API');
+  const contentText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!contentText) throw new Error('Respuesta inválida de la API');
 
-  return parseResponse(data.choices[0].message.content);
+  return parseResponse(contentText);
 }

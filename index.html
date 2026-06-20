@@ -51,7 +51,8 @@
         <div class="header-left">
           <h1 class="app-title">Para Ti, Hoy</h1>
         </div>
-        <div class="header-right">
+        <div class="header-right" style="display: flex; gap: 0.5rem;">
+          <button id="settingsToggle" class="btn-icon" aria-label="Configurar API" onclick="App.toggleSettings()">⚙️</button>
           <button id="themeToggle" class="btn-icon" aria-label="Cambiar tema" onclick="App.toggleTheme()">🌙</button>
         </div>
       </header>
@@ -108,6 +109,29 @@
       <footer class="app-footer">
         <p>Hecho con 💙 para alguien especial</p>
       </footer>
+    </div>
+
+    <!-- Modal de Configuración -->
+    <div id="settingsModal" class="modal" role="dialog" aria-labelledby="settingsTitle" aria-hidden="true" style="display:none">
+      <form class="modal-content card" onsubmit="event.preventDefault(); App.saveSettings();">
+        <header class="modal-header">
+          <h2 id="settingsTitle">Configuración API</h2>
+          <button type="button" class="btn-icon" aria-label="Cerrar configuración" onclick="App.toggleSettings()">✕</button>
+        </header>
+        <div class="modal-body">
+          <p class="settings-desc">Configura tu clave de API de Gemini para generar mensajes personalizados con Inteligencia Artificial.</p>
+          <div class="form-group">
+            <label for="apiKeyInput">Gemini API Key</label>
+            <input type="password" id="apiKeyInput" placeholder="AIzaSy..." autocomplete="off" />
+            <span id="apiKeyHelp" class="input-help">La clave se guarda localmente en tu navegador.</span>
+          </div>
+          <div id="apiKeyStatus" class="api-key-status" style="display:none"></div>
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="App.toggleSettings()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </footer>
+      </form>
     </div>
 
     <script type="module" src="/src/app.js"></script>
