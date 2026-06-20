@@ -10,6 +10,7 @@ export const state = {
   currentMessage: null,
   isGenerating: false,
   hasApiKey: false,
+  apiKeyError: null,
 };
 
 export function setState(key, value) {

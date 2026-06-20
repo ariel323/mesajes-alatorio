@@ -59,9 +59,8 @@ function checkApiKey() {
   const localKey = localStorage.getItem('gemini_api_key');
   const envKey = import.meta.env.VITE_GEMINI_API_KEY;
   const key = localKey !== null ? localKey : envKey;
-  const isSuspended = sessionStorage.getItem('gemini_api_suspended') === 'true';
   
-  if (key && !isSuspended) {
+  if (key) {
     setState('hasApiKey', true);
     state.apiKey = key;
   } else {
@@ -139,13 +138,10 @@ async function generateMessage() {
     const parsed = await generateAIMessage(context, state.apiKey);
     setState('currentMessage', parsed);
     renderMessage(parsed, state.weather);
+    setState('apiKeyError', null);
   } catch (error) {
     console.error('Error generando mensaje:', error);
-    if (error.message.includes('400') || error.message.includes('401') || error.message.includes('Unauthorized') || error.message.includes('403') || error.message.includes('API_KEY_INVALID')) {
-      setState('hasApiKey', false);
-      sessionStorage.setItem('gemini_api_suspended', 'true');
-      console.warn('API key suspendida temporalmente por error en la petición a Gemini. Usando mensajes locales.');
-    }
+    setState('apiKeyError', error.message);
     const msg = renderFallbackMessage(buildContext());
     setState('currentMessage', msg);
   } finally {
@@ -254,9 +250,8 @@ function toggleSettings() {
   toggleSettingsModal(isSettingsOpen);
   if (isSettingsOpen) {
     const localKey = localStorage.getItem('gemini_api_key');
-    const isSuspended = sessionStorage.getItem('gemini_api_suspended') === 'true';
     const hasEnvKey = !!import.meta.env.VITE_GEMINI_API_KEY;
-    updateSettingsUI(localKey, isSuspended, hasEnvKey);
+    updateSettingsUI(localKey, state.apiKeyError, hasEnvKey);
   }
 }
 
@@ -271,7 +266,7 @@ async function saveSettings() {
     localStorage.removeItem('gemini_api_key');
   }
   
-  sessionStorage.removeItem('gemini_api_suspended');
+  setState('apiKeyError', null);
   
   checkApiKey();
   toggleSettings();

@@ -268,7 +268,7 @@ export function toggleSettingsModal(show) {
   }
 }
 
-export function updateSettingsUI(currentKey, isSuspended, hasEnvKey) {
+export function updateSettingsUI(currentKey, apiError, hasEnvKey) {
   const input = document.getElementById('apiKeyInput');
   const statusDiv = document.getElementById('apiKeyStatus');
   
@@ -278,9 +278,9 @@ export function updateSettingsUI(currentKey, isSuspended, hasEnvKey) {
   
   if (!statusDiv) return;
   
-  if (isSuspended) {
+  if (apiError) {
     statusDiv.className = 'api-key-status error';
-    statusDiv.textContent = '⚠️ API Key deshabilitada por clave inválida o error en la petición a Gemini.';
+    statusDiv.textContent = `⚠️ Error en la petición a Gemini: ${apiError}`;
     statusDiv.style.display = 'block';
   } else if (currentKey) {
     statusDiv.className = 'api-key-status success';
