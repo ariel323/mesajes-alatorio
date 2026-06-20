@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- SEO -->
+    <title>Para Ti, Hoy – Mensajes personalizados con clima e IA</title>
+    <meta name="description" content="Recibe cada día un mensaje único y emotivo, inspirado en el clima y generado con inteligencia artificial, pensado especialmente para ti." />
+    <meta property="og:title" content="Para Ti, Hoy" />
+    <meta property="og:description" content="Mensajes diarios personalizados con clima e IA." />
+    <meta property="og:type" content="website" />
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Capa de efectos de clima -->
+    <div id="weatherLayer" aria-hidden="true"></div>
+
+    <!-- Pantalla de carga -->
+    <div id="loadingScreen" role="status" aria-live="polite">
+      <div class="loading-content">
+        <div class="loading-heart">💙</div>
+        <p id="loadingText" class="loading-text">Despertando el corazón...</p>
+        <div class="loading-bar">
+          <div id="loadingProgress" class="loading-progress"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla de error -->
+    <div id="errorScreen" style="display:none" role="alert">
+      <div class="error-content">
+        <p>⚠️ Algo salió mal</p>
+        <p id="errorMessage"></p>
+        <button onclick="location.reload()">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- Contenedor principal -->
+    <div id="mainContainer" style="display:none">
+
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <h1 class="app-title">Para Ti, Hoy</h1>
+        </div>
+        <div class="header-right">
+          <button id="themeToggle" class="btn-icon" aria-label="Cambiar tema" onclick="App.toggleTheme()">🌙</button>
+        </div>
+      </header>
+
+      <main class="app-main">
+
+        <!-- Banner fecha especial -->
+        <div id="specialBanner" class="special-banner" style="display:none" role="note" aria-live="polite">
+          <span id="specialIcon" aria-hidden="true"></span>
+          <span id="specialText"></span>
+        </div>
+
+        <!-- Fila superior: Fecha + Clima -->
+        <div class="info-grid">
+          <section class="card datetime-card" aria-label="Fecha y hora">
+            <div id="timeDisplay" class="time-display" aria-live="polite">--:--</div>
+            <div id="dateDisplay" class="date-display">Cargando...</div>
+          </section>
+
+          <section class="card weather-card" aria-label="Clima actual">
+            <div class="weather-main">
+              <span id="weatherIcon" class="weather-icon" aria-hidden="true">🌤</span>
+              <div>
+                <div id="weatherTemp" class="weather-temp">--°C</div>
+                <div id="weatherDesc" class="weather-desc">Cargando...</div>
+              </div>
+            </div>
+            <div id="locationInfo" class="location-info">📍 Detectando...</div>
+          </section>
+        </div>
+
+        <!-- Mensaje principal -->
+        <section class="card message-card" aria-label="Mensaje del día">
+          <div id="messageGreeting" class="message-greeting"></div>
+          <div id="messageBody" class="message-body"></div>
+          <div id="messageContext" class="message-context"></div>
+          <div id="messageSignature" class="message-signature"></div>
+        </section>
+
+        <!-- Acciones -->
+        <div class="action-buttons">
+          <button id="btnNewMessage" class="btn btn-primary" aria-label="Generar nuevo mensaje" onclick="App.generateNewMessage()">
+            <span aria-hidden="true">✨</span> Nuevo mensaje
+          </button>
+          <button class="btn btn-secondary" aria-label="Compartir mensaje" onclick="App.shareMessage()">
+            <span aria-hidden="true">💌</span> Compartir
+          </button>
+        </div>
+
+
+
+      </main>
+
+      <footer class="app-footer">
+        <p>Hecho con 💙 para alguien especial</p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>
