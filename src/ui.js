@@ -70,14 +70,107 @@ export function renderWeather(weather, location) {
     stormy: { morning: '⛈️', afternoon: '⛈️', evening: '⛈️', night: '⛈️' },
   };
 
+  // Show weather display, hide loading and request
+  document.getElementById('weatherDisplay').style.display = 'flex';
+  document.getElementById('weatherDisplay').style.flexDirection = 'column';
+  document.getElementById('locationLoading').style.display = 'none';
+  document.getElementById('locationRequest').style.display = 'none';
+  document.getElementById('geoError').style.display = 'none';
+
   document.getElementById('weatherIcon').textContent = icons[weather.type]?.[timeOfDay] || '🌤';
   document.getElementById('weatherTemp').textContent = `${weather.temp}°C`;
   document.getElementById('weatherDesc').textContent = weather.description;
 
-  if (location) {
-    const locText = location.timezone !== 'auto' ? `📍 ${location.timezone}` : '📍 Ubicación no disponible';
-    document.getElementById('locationInfo').textContent = locText;
+  // New detail fields
+  const detailsEl = document.getElementById('weatherDetails');
+  if (detailsEl) {
+    detailsEl.style.display = 'grid';
+    const feelsLikeEl = document.getElementById('weatherFeelsLike');
+    if (feelsLikeEl) feelsLikeEl.textContent = `${weather.feelsLike !== undefined ? weather.feelsLike : weather.temp}°C`;
+    const humidityEl = document.getElementById('weatherHumidity');
+    if (humidityEl) humidityEl.textContent = `${weather.humidity !== undefined ? weather.humidity : '--'}%`;
+    const windEl = document.getElementById('weatherWind');
+    if (windEl) windEl.textContent = `${weather.windSpeed !== undefined ? weather.windSpeed : '--'} km/h`;
   }
+
+  if (location) {
+    const locName = location.formatted || (location.city ? `${location.city}${location.country ? ', ' + location.country : ''}` : `${location.timezone !== 'auto' ? location.timezone : 'Ubicación actual'}`);
+    
+    // Show accuracy indicator
+    let accuracyText = '';
+    if (location.accuracy != null) {
+      const acc = Math.round(location.accuracy);
+      if (acc <= 20) {
+        accuracyText = ' • GPS 🎯';
+      } else if (acc <= 100) {
+        accuracyText = ' • Preciso 📍';
+      } else if (acc <= 500) {
+        accuracyText = ' • Aproximado 📡';
+      } else {
+        accuracyText = ' • Impreciso 🌐';
+      }
+    }
+    
+    document.getElementById('locationInfo').textContent = `📍 ${locName}${accuracyText}`;
+  }
+
+  // Show change location button
+  const changeBtn = document.getElementById('btnChangeLocation');
+  if (changeBtn) changeBtn.style.display = 'block';
+}
+
+// ---------------------------------------------------------------------------
+// Location UI
+// ---------------------------------------------------------------------------
+export function showLocationLoading(show) {
+  const el = document.getElementById('locationLoading');
+  if (el) el.style.display = show ? 'flex' : 'none';
+  if (show) {
+    document.getElementById('locationRequest').style.display = 'none';
+    document.getElementById('weatherDisplay').style.display = 'none';
+    document.getElementById('geoError').style.display = 'none';
+    const changeBtn = document.getElementById('btnChangeLocation');
+    if (changeBtn) changeBtn.style.display = 'none';
+  }
+}
+
+export function showLocationRequest(show) {
+  const el = document.getElementById('locationRequest');
+  if (el) el.style.display = show ? 'flex' : 'none';
+  if (show) {
+    document.getElementById('locationLoading').style.display = 'none';
+    document.getElementById('weatherDisplay').style.display = 'none';
+    document.getElementById('geoError').style.display = 'none';
+    const changeBtn = document.getElementById('btnChangeLocation');
+    if (changeBtn) changeBtn.style.display = 'none';
+  }
+}
+
+export function showGeoError(message, canRetry = true) {
+  const el = document.getElementById('geoError');
+  if (el) {
+    el.style.display = 'flex';
+    document.getElementById('geoErrorText').textContent = message;
+    const retryBtn = document.getElementById('geoErrorRetry');
+    if (retryBtn) retryBtn.style.display = canRetry ? 'inline' : 'none';
+  }
+  document.getElementById('locationLoading').style.display = 'none';
+  document.getElementById('locationRequest').style.display = 'flex';
+  document.getElementById('weatherDisplay').style.display = 'none';
+  const changeBtn = document.getElementById('btnChangeLocation');
+  if (changeBtn) changeBtn.style.display = 'none';
+}
+
+export function resetLocationUI() {
+  document.getElementById('locationRequest').style.display = 'flex';
+  document.getElementById('locationLoading').style.display = 'none';
+  document.getElementById('weatherDisplay').style.display = 'none';
+  document.getElementById('geoError').style.display = 'none';
+  const changeBtn = document.getElementById('btnChangeLocation');
+  if (changeBtn) changeBtn.style.display = 'none';
+  // Clear city input
+  const cityInput = document.getElementById('cityInput');
+  if (cityInput) cityInput.value = '';
 }
 
 // ---------------------------------------------------------------------------

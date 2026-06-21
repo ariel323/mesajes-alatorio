@@ -11,6 +11,10 @@ export const state = {
   isGenerating: false,
   hasApiKey: false,
   apiKeyError: null,
+  geoError: null,
+  geoPermission: 'prompt',
+  manualLocation: null,
+  isLocating: false,
 };
 
 export function setState(key, value) {

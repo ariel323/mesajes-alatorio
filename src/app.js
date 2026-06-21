@@ -5,7 +5,7 @@
 
 import { state, setState } from './state.js';
 import { getTimeOfDay, getSeason, getStoredTheme, storeTheme } from './utils.js';
-import { fetchWeather, generateAIMessage } from './api.js';
+import { fetchWeather, fetchWeatherByCity, generateAIMessage, getCachedWeather, requestLocation as requestBrowserLocation } from './api.js';
 import {
   updateLoading,
   showMain,
@@ -19,13 +19,16 @@ import {
   applyTheme,
   toggleSettingsModal,
   updateSettingsUI,
+  showLocationLoading,
+  showLocationRequest,
+  showGeoError,
+  resetLocationUI,
 } from './ui.js';
 
 // ---------------------------------------------------------------------------
 // Inicialización
 // ---------------------------------------------------------------------------
 async function init() {
-  // Aplicar tema guardado
   const savedTheme = getStoredTheme();
   applyTheme(savedTheme);
 
@@ -42,13 +45,27 @@ async function init() {
     detectSpecialDates();
 
     updateLoading(50, 'Sintiendo el clima...');
-    await loadWeather();
+    const cachedResult = getCachedWeather();
+    if (cachedResult) {
+      setState('weather', cachedResult.weather);
+      setState('location', cachedResult.location);
+      renderWeather(state.weather, state.location);
+      createWeatherEffects(state.weather);
+    } else {
+      setState('weather', null);
+      setState('location', null);
+    }
 
     updateLoading(70, 'Escribiendo con el alma...');
     await generateMessage();
 
     updateLoading(100, 'Listo...');
-    setTimeout(() => showMain(), 500);
+    setTimeout(() => {
+      showMain();
+      if (!state.weather) {
+        showLocationRequest(true);
+      }
+    }, 500);
   } catch (error) {
     console.error('Error inicializando:', error);
     showError(error.message);
@@ -107,17 +124,130 @@ function detectSpecialDates() {
 // ---------------------------------------------------------------------------
 // Clima
 // ---------------------------------------------------------------------------
-async function loadWeather() {
-  const result = await fetchWeather();
+async function loadWeather(coords) {
+  // Clear old cache to force fresh GPS-based weather
+  if (coords && coords.accuracy != null) {
+    try { localStorage.removeItem('weather_cache'); } catch { /* ignore */ }
+  }
+  const result = await fetchWeather(coords);
   if (result) {
     setState('weather', result.weather);
     setState('location', result.location);
+    setState('geoError', null);
   } else {
-    setState('weather', { type: 'sunny', temp: 22, description: 'Despejado', isDay: true, windSpeed: 5 });
+    setState('weather', { type: 'sunny', temp: 22, feelsLike: 22, humidity: 50, description: 'Despejado', isDay: true, windSpeed: 5 });
     setState('location', { timezone: 'auto' });
   }
   renderWeather(state.weather, state.location);
   createWeatherEffects(state.weather);
+}
+
+async function loadWeatherByCoords(latitude, longitude) {
+  showLocationLoading(true);
+  setState('isLocating', true);
+  try {
+    setState('geoError', null);
+    await loadWeather({ latitude, longitude });
+    setState('geoPermission', 'granted');
+  } catch (error) {
+    console.error('Error cargando clima:', error);
+    showGeoError(error.message || 'Error al obtener el clima.');
+  } finally {
+    setState('isLocating', false);
+    showLocationLoading(false);
+  }
+}
+
+async function requestLocation() {
+  if (state.isLocating) return;
+  setState('isLocating', true);
+  setState('geoError', null);
+  showLocationLoading(true);
+
+  // Update loading text to give feedback while waiting
+  const loadingText = document.getElementById('locationLoadingText');
+  const steps = [
+    { text: 'Activando GPS del celular...', delay: 0 },
+    { text: 'Buscando satélites...', delay: 3000 },
+    { text: 'Obteniendo ubicación precisa...', delay: 7000 },
+    { text: 'Casi listo...', delay: 12000 },
+  ];
+  const timers = steps.map(({ text, delay }) =>
+    setTimeout(() => {
+      if (loadingText && state.isLocating) {
+        loadingText.textContent = text;
+      }
+    }, delay)
+  );
+
+  try {
+    const coords = await requestBrowserLocation();
+    setState('geoPermission', 'granted');
+    await loadWeather(coords);
+    renderWeather(state.weather, state.location);
+    createWeatherEffects(state.weather);
+  } catch (error) {
+    console.warn('Geolocalización error:', error);
+    if (error.message && error.message.includes('denegado')) {
+      setState('geoPermission', 'denied');
+    } else if (error.message && error.message.includes('soporta')) {
+      setState('geoPermission', 'unavailable');
+    }
+    showGeoError(error.message || 'No se pudo obtener tu ubicación.');
+  } finally {
+    timers.forEach(clearTimeout);
+    setState('isLocating', false);
+    showLocationLoading(false);
+  }
+}
+
+async function searchCity() {
+  const input = document.getElementById('cityInput');
+  if (!input) return;
+  const city = input.value.trim();
+  if (!city) return;
+
+  showLocationLoading(true);
+  setState('isLocating', true);
+  setState('geoError', null);
+
+  try {
+    const result = await fetchWeatherByCity(city);
+    if (result) {
+      setState('weather', result.weather);
+      setState('location', result.location);
+      setState('manualLocation', { city: result.location?.city, country: result.location?.country });
+      setState('geoPermission', 'granted');
+      renderWeather(state.weather, state.location);
+      createWeatherEffects(state.weather);
+    } else {
+      showGeoError('No se encontró la ciudad "' + city + '". Intenta con otro nombre.', false);
+    }
+  } catch (error) {
+    console.error('Error buscando ciudad:', error);
+    showGeoError('Error al buscar la ciudad. Intenta de nuevo.');
+  } finally {
+    setState('isLocating', false);
+    showLocationLoading(false);
+  }
+}
+
+function showLocationOptions() {
+  if (state.isLocating) return;
+  setState('weather', null);
+  setState('location', null);
+  // Clear ALL weather caches (by coords and by city)
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('weather_cache')) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
+  } catch { /* ignore */ }
+  resetLocationUI();
 }
 
 // ---------------------------------------------------------------------------
@@ -158,10 +288,13 @@ function buildContext() {
     weatherType: state.weather?.type || 'sunny',
     weatherDesc: state.weather?.description || 'Despejado',
     temp: state.weather?.temp || 22,
+    feelsLike: state.weather?.feelsLike || state.weather?.temp || 22,
+    humidity: state.weather?.humidity || null,
+    windSpeed: state.weather?.windSpeed || null,
     weather: state.weather,
     specialDate: state.specialDate,
     fullDate: now.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
-    location: state.location?.timezone || 'desconocida',
+    location: state.location?.formatted || state.location?.timezone || 'desconocida',
   };
 }
 
@@ -271,7 +404,6 @@ async function saveSettings() {
   checkApiKey();
   toggleSettings();
   
-  // Generar nuevo mensaje con la clave actualizada
   await generateNewMessage();
 }
 
@@ -284,6 +416,9 @@ window.App = {
   toggleTheme,
   toggleSettings,
   saveSettings,
+  requestLocation,
+  searchCity,
+  showLocationOptions,
 };
 
 // ---------------------------------------------------------------------------

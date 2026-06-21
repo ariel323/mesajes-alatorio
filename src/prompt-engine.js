@@ -9,7 +9,7 @@ Contexto actual:
 - Hora del día: ${context.timeOfDay}
 - Día de la semana: ${context.weekday}
 - Estación: ${context.season}
-- Clima: ${context.weatherDesc} (${context.weatherType}), ${context.temp}°C
+- Clima: ${context.weatherDesc} (${context.weatherType}), ${context.temp}°C (sensación térmica: ${context.feelsLike}°C${context.humidity ? `, humedad: ${context.humidity}%` : ''}${context.windSpeed ? `, viento: ${context.windSpeed} km/h` : ''})
 - Ubicación: ${context.location}
 ${context.specialDate ? `- Fecha especial: ${context.specialDate.name}` : ''}
 

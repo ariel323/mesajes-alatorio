@@ -73,14 +73,68 @@
           </section>
 
           <section class="card weather-card" aria-label="Clima actual">
-            <div class="weather-main">
-              <span id="weatherIcon" class="weather-icon" aria-hidden="true">🌤</span>
-              <div>
-                <div id="weatherTemp" class="weather-temp">--°C</div>
-                <div id="weatherDesc" class="weather-desc">Cargando...</div>
+            <!-- Location request button (shown when no location) -->
+            <div id="locationRequest" class="location-request" style="display:none">
+              <p class="location-request-text">Para ver el pronóstico exacto en tu ubicación</p>
+              <button id="btnRequestLocation" class="btn btn-secondary btn-location" onclick="App.requestLocation()">
+                <span aria-hidden="true">📍</span> Usar mi ubicación
+              </button>
+              <div class="location-divider"><span>o</span></div>
+              <div class="location-search">
+                <input type="text" id="cityInput" placeholder="Buscar ciudad..." autocomplete="off" onkeydown="if(event.key==='Enter')App.searchCity()" />
+                <button class="btn-icon btn-search-city" aria-label="Buscar ciudad" onclick="App.searchCity()">🔍</button>
               </div>
             </div>
-            <div id="locationInfo" class="location-info">📍 Detectando...</div>
+
+            <!-- Loading state -->
+            <div id="locationLoading" class="location-loading" style="display:none">
+              <span class="spinner" aria-hidden="true"></span>
+              <div class="location-loading-content">
+                <span id="locationLoadingText">Activando GPS del celular...</span>
+                <span class="location-loading-hint">Asegúrate de tener el GPS activado. Para mayor precisión, sal al aire libre.</span>
+              </div>
+            </div>
+
+            <!-- Weather display -->
+            <div id="weatherDisplay" class="weather-display">
+              <div class="weather-main">
+                <span id="weatherIcon" class="weather-icon" aria-hidden="true">🌤</span>
+                <div>
+                  <div id="weatherTemp" class="weather-temp">--°C</div>
+                  <div id="weatherDesc" class="weather-desc">Cargando...</div>
+                </div>
+              </div>
+              <div id="weatherDetails" class="weather-details" style="display:none">
+                <div class="weather-detail-item">
+                  <span class="weather-detail-icon" aria-hidden="true">🌡️</span>
+                  <span>Sensación</span>
+                  <span id="weatherFeelsLike" class="weather-detail-value">--°C</span>
+                </div>
+                <div class="weather-detail-item">
+                  <span class="weather-detail-icon" aria-hidden="true">💧</span>
+                  <span>Humedad</span>
+                  <span id="weatherHumidity" class="weather-detail-value">--%</span>
+                </div>
+                <div class="weather-detail-item">
+                  <span class="weather-detail-icon" aria-hidden="true">💨</span>
+                  <span>Viento</span>
+                  <span id="weatherWind" class="weather-detail-value">-- km/h</span>
+                </div>
+              </div>
+              <div id="locationInfo" class="location-info">📍 Detectando...</div>
+            </div>
+
+            <!-- Geo error message -->
+            <div id="geoError" class="geo-error" style="display:none" role="alert">
+              <span id="geoErrorIcon" aria-hidden="true">⚠️</span>
+              <span id="geoErrorText"></span>
+              <button class="btn-link" onclick="App.requestLocation()" style="display:none" id="geoErrorRetry">Reintentar</button>
+            </div>
+
+            <!-- Change location button (shown when weather is loaded) -->
+            <button id="btnChangeLocation" class="btn-link btn-change-location" style="display:none" onclick="App.showLocationOptions()">
+              🔄 Cambiar ubicación
+            </button>
           </section>
         </div>
 
